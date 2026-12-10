@@ -1,0 +1,23 @@
+# Données brutes : trop lourdes pour GitHub (lic-data-2023.csv ≈ 250 Mo, limite 100 Mo)
+# Voir la section « Données » du README pour les télécharger.
+data/
+*.csv
+
+# Fichiers Power BI de travail (contiennent les données importées)
+*.pbix.bak
+.pbi/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Bureautique : fichiers temporaires
+~$*
+*.tmp
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini

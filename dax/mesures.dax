@@ -1,0 +1,50 @@
+// =====================================================================
+// Mesures DAX du rapport Power BI
+// Rangées dans une table dédiée « _Mesures ».
+// Tables chargées par ODBC (DSN licences_sport) : v_dep_fede, v_clubs_dep_fede,
+// dim_federation, population_dep, lics_histo, indicateurs_cles_fede.
+// lics_histo[An] = année extraite de la colonne annee (date) dans Power Query.
+// =====================================================================
+
+// ---------- Volumes 2023 (données géocodées)
+Licences = SUM ( v_dep_fede[lic_total] )
+
+Licences femmes = SUM ( v_dep_fede[lic_femmes] )
+
+Taux féminisation = DIVIDE ( [Licences femmes], [Licences] )
+
+Clubs = SUM ( v_clubs_dep_fede[nb_clubs] )
+
+Licenciés par club = DIVIDE ( [Licences], [Clubs] )
+
+// ---------- Ratios territoriaux
+Population = SUM ( population_dep[pop_municipale] )
+
+Licences pour 1000 hab = DIVIDE ( [Licences], [Population] ) * 1000
+
+// Positif = département au-dessus de la moyenne nationale
+Écart moyenne nationale =
+    [Licences pour 1000 hab]
+        - CALCULATE ( [Licences pour 1000 hab], ALL ( population_dep ) )
+
+// ---------- Série historique 2002-2025
+// Les lignes de total et sous-totaux (code_fede_ref = "TOT") sont exclues :
+// sans ce filtre, les licences sont comptées deux fois.
+Licences histo =
+    CALCULATE ( SUM ( lics_histo[lics] ), lics_histo[code_fede_ref] <> "TOT" )
+
+Lic 2019 = CALCULATE ( [Licences histo], lics_histo[An] = 2019 )
+Lic 2023 = CALCULATE ( [Licences histo], lics_histo[An] = 2023 )
+Lic 2025 = CALCULATE ( [Licences histo], lics_histo[An] = 2025 )
+
+// ---------- Effet des JO de Paris 2024
+Évol avant JOP 2019-2023 = DIVIDE ( [Lic 2023] - [Lic 2019], [Lic 2019] )
+
+Évol après JOP 2023-2025 = DIVIDE ( [Lic 2025] - [Lic 2023], [Lic 2023] )
+
+// Positif = la fédération a accéléré après les Jeux
+Effet JOP (écart pts) = [Évol après JOP 2023-2025] - [Évol avant JOP 2019-2023]
+
+// Le filtre Top N de Power BI ignore les autres filtres du visuel :
+// le seuil de 10 000 licences est donc intégré à la mesure.
+Effet JOP (≥ seuil) = IF ( [Lic 2023] >= 10000, [Effet JOP (écart pts)] )
